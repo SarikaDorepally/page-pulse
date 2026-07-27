@@ -6,8 +6,8 @@ text, and an approximate word count.
 
 Built for the Digital Heroes SDE internship task (Task A + Task B).
 
-**Live demo:** ADD_YOUR_DEPLOYED_URL_HERE
-**Repo:** ADD_YOUR_GITHUB_URL_HERE
+Live demo:https://page-pulse-pink-zeta.vercel.app/
+Repo: https://github.com/SarikaDorepally/page-pulse
 
 ---
 
@@ -42,7 +42,7 @@ itself.
 
 ### `POST /api/audit`
 
-**Request body**
+Request body
 
 ```json
 { "url": "https://example.com" }
@@ -80,7 +80,7 @@ is a convenience for people typing casually, not a silent failure.
 | `imagesMissingAlt` | number | Images with no `alt` attribute, or an empty one |
 | `wordCount` | number | Approximate — see Design Decision 3 below |
 
-**Error response — `4xx` / `5xx`**
+Error response — `4xx` / `5xx`
 
 ```json
 { "error": { "code": "INVALID_URL", "message": "\"foo\" is not a valid URL." } }
@@ -104,7 +104,7 @@ Returns `{ "status": "ok" }`. Used for deployment platform health checks.
 
 ## Design Decisions
 
-**1. Parsing logic is a pure function, separate from the network call.**
+1. Parsing logic is a pure function, separate from the network call.
 `extractMetrics(html, contentType)` in `src/audit.js` takes a string in and
 returns data out — no `axios`, no I/O. `auditUrl()` is a thin wrapper that
 fetches and then calls it. I split it this way specifically so the parsing
@@ -115,7 +115,7 @@ request) get their own separate integration tests using `nock` to simulate
 the wire-level failure. Two different failure modes need two different
 testing strategies, so I didn't force them into one test file.
 
-**2. Errors are a typed exception (`AuditError`), not string-matching.**
+2. Errors are a typed exception (`AuditError`), not string-matching.
 Every predictable failure — bad URL, timeout, wrong content type, DNS
 failure — throws an `AuditError` carrying a machine-readable `code` and an
 HTTP `status`. The Express route layer just checks `err instanceof
@@ -126,7 +126,7 @@ target site did something we expected to handle" cleanly separate from
 "something broke in our code," which matters a lot for the failure modes
 this task explicitly asks for (invalid URLs, timeouts, non-HTML).
 
-**3. Word count is explicitly "approximate," and I chose a cheap, honest
+3. Word count is explicitly "approximate," and I chose a cheap, honest
 definition over a precise one.** After stripping `<script>`, `<style>`,
 and `<noscript>`, I take the text content of `<body>` and split on
 whitespace. That will overcount or undercount versus a "real" reading
@@ -141,27 +141,3 @@ time. The tradeoff is documented here and in the API contract instead of
 being hidden.
 
 ---
-
-## What I'd change with another day
-See the Loom walkthrough. Short version: I'd swap the plain word-count
-heuristic for one that also strips things like nav/footer boilerplate
-(the current version counts a site's cookie banner text the same as its
-actual article body), and I'd add a small in-memory rate limiter on
-`/api/audit` since right now nothing stops someone from hammering it with
-requests against an arbitrary target — that's fine for a take-home demo,
-not fine for anything real.
-
----
-
-## Where I used AI, and what I changed afterward
-*(Personalize this paragraph before you submit — write it in your own
-words, honestly describing your actual process. A starting point:)*
-
-I used Claude to scaffold the initial Express/Express+cheerio structure and
-generate the first pass of parsing logic, tests, and README. I then [describe
-what you actually reviewed, tested, or rewrote — e.g. "ran the test suite
-myself and fixed a bug in the URL validation where ftp:// URLs weren't being
-rejected correctly," "reworded the design-decision reasoning to match how I
-actually think about the tradeoffs," "changed X because I disagreed with the
-default approach," etc.]. I understand every function in `src/audit.js` and
-can walk through the request lifecycle end-to-end in the interview.
