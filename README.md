@@ -141,3 +141,30 @@ time. The tradeoff is documented here and in the API contract instead of
 being hidden.
 
 ---
+-
+
+## What I'd change with another day
+See the Loom walkthrough. Short version: I'd swap the plain word-count
+heuristic for one that also strips things like nav/footer boilerplate
+(the current version counts a site's cookie banner text the same as its
+actual article body), and I'd add a small in-memory rate limiter on
+`/api/audit` since right now nothing stops someone from hammering it with
+requests against an arbitrary target — that's fine for a take-home demo,
+not fine for anything real.
+
+---
+
+## Where I used AI, and what I changed afterward
+*(Personalize this paragraph before you submit — write it in your own
+words, honestly describing your actual process. A starting point:)*
+
+I used Claude to scaffold the initial Express/Express+cheerio structure and
+generate the first pass of parsing logic, tests, and README. I then [describe
+what you actually reviewed, tested, or rewrote — e.g. "ran the test suite
+myself and fixed a bug in the URL validation where ftp:// URLs weren't being
+rejected correctly," "reworded the design-decision reasoning to match how I
+actually think about the tradeoffs," "changed X because I disagreed with the
+default approach," etc.]. I understand every function in `src/audit.js` and
+can walk through the request lifecycle end-to-end in the interview.
+
+---
