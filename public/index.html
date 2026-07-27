@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Page Pulse — Quick URL Audit</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --border: #262b36;
+    --text: #e7e9ee;
+    --muted: #8b92a3;
+    --accent: #5b8def;
+    --good: #4caf7d;
+    --warn: #e0a63a;
+    --bad: #e0596a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  main {
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 48px 20px;
+    flex: 1;
+  }
+  h1 {
+    font-size: 1.6rem;
+    margin-bottom: 4px;
+  }
+  p.subtitle {
+    color: var(--muted);
+    margin-top: 0;
+    margin-bottom: 28px;
+  }
+  form {
+    display: flex;
+    gap: 10px;
+  }
+  input[type="text"] {
+    flex: 1;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 0.95rem;
+  }
+  input[type="text"]:focus {
+    outline: 2px solid var(--accent);
+    border-color: transparent;
+  }
+  button {
+    padding: 12px 20px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.95rem;
+  }
+  button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  #status {
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: 0.9rem;
+    min-height: 1.2em;
+  }
+  #status.error { color: var(--bad); }
+  .report {
+    margin-top: 28px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel);
+    overflow: hidden;
+    display: none;
+  }
+  .report.visible { display: block; }
+  .report-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .report-header .url {
+    font-size: 0.85rem;
+    color: var(--muted);
+    word-break: break-all;
+  }
+  .badge {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .badge.good { background: rgba(76,175,125,0.15); color: var(--good); }
+  .badge.warn { background: rgba(224,166,58,0.15); color: var(--warn); }
+  .badge.bad { background: rgba(224,89,106,0.15); color: var(--bad); }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+  }
+  .cell {
+    background: var(--panel);
+    padding: 16px 20px;
+  }
+  .cell .label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .cell .value {
+    font-size: 1rem;
+    word-break: break-word;
+  }
+  .cell.full { grid-column: 1 / -1; }
+  .flag { color: var(--warn); }
+  footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+  footer a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Page Pulse</h1>
+  <p class="subtitle">Paste a URL. Get an instant health check — status, speed, title, meta, headings, image alt coverage, word count.</p>
+
+  <form id="audit-form">
+    <input type="text" id="url-input" placeholder="example.com or https://example.com" autocomplete="off" />
+    <button type="submit" id="submit-btn">Audit</button>
+  </form>
+  <div id="status"></div>
+
+  <section class="report" id="report">
+    <div class="report-header">
+      <div class="url" id="report-url"></div>
+      <div class="badge" id="report-status-badge"></div>
+    </div>
+    <div class="grid">
+      <div class="cell">
+        <div class="label">Response Time</div>
+        <div class="value" id="m-time"></div>
+      </div>
+      <div class="cell">
+        <div class="label">HTTP Status</div>
+        <div class="value" id="m-status"></div>
+      </div>
+      <div class="cell full">
+        <div class="label">Page Title</div>
+        <div class="value" id="m-title"></div>
+      </div>
+      <div class="cell full">
+        <div class="label">Meta Description</div>
+        <div class="value" id="m-desc"></div>
+      </div>
+      <div class="cell">
+        <div class="label">H1 Count</div>
+        <div class="value" id="m-h1"></div>
+      </div>
+      <div class="cell">
+        <div class="label">Images Missing Alt</div>
+        <div class="value" id="m-alt"></div>
+      </div>
+      <div class="cell">
+        <div class="label">Total Images</div>
+        <div class="value" id="m-imgcount"></div>
+      </div>
+      <div class="cell">
+        <div class="label">Approx. Word Count</div>
+        <div class="value" id="m-words"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Built for <a href="https://digitalheroesco.com" target="_blank" rel="noopener noreferrer">Digital Heroes Training Task</a>
+</footer>
+
+<script>
+  const form = document.getElementById("audit-form");
+  const input = document.getElementById("url-input");
+  const submitBtn = document.getElementById("submit-btn");
+  const statusEl = document.getElementById("status");
+  const report = document.getElementById("report");
+
+  function setLoading(isLoading) {
+    submitBtn.disabled = isLoading;
+    submitBtn.textContent = isLoading ? "Auditing..." : "Audit";
+  }
+
+  function badgeClassForStatus(status) {
+    if (status >= 200 && status < 300) return "good";
+    if (status >= 300 && status < 400) return "warn";
+    return "bad";
+  }
+
+  function renderReport(data) {
+    report.classList.add("visible");
+    document.getElementById("report-url").textContent = data.url;
+
+    const badge = document.getElementById("report-status-badge");
+    badge.textContent = `HTTP ${data.httpStatus}`;
+    badge.className = `badge ${badgeClassForStatus(data.httpStatus)}`;
+
+    document.getElementById("m-time").textContent = `${data.responseTimeMs} ms`;
+    document.getElementById("m-status").textContent = data.httpStatus;
+    document.getElementById("m-title").textContent = data.title || "(none found)";
+    document.getElementById("m-desc").textContent = data.metaDescription || "(none found)";
+    document.getElementById("m-h1").textContent = data.h1Count;
+
+    const altEl = document.getElementById("m-alt");
+    altEl.textContent = data.imagesMissingAlt;
+    altEl.className = data.imagesMissingAlt > 0 ? "value flag" : "value";
+
+    document.getElementById("m-imgcount").textContent = data.imageCount;
+    document.getElementById("m-words").textContent = data.wordCount.toLocaleString();
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const url = input.value.trim();
+    if (!url) return;
+
+    setLoading(true);
+    statusEl.textContent = "";
+    statusEl.className = "";
+    report.classList.remove("visible");
+
+    try {
+      const res = await fetch("/api/audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        statusEl.textContent = data.error?.message || "Something went wrong.";
+        statusEl.className = "error";
+        return;
+      }
+
+      renderReport(data);
+    } catch (err) {
+      statusEl.textContent = "Could not reach the server. Is it running?";
+      statusEl.className = "error";
+    } finally {
+      setLoading(false);
+    }
+  });
+</script>
+</body>
+</html>
